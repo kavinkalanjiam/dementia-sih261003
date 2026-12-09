@@ -91,7 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       id: 'appointments',
       aliases: ['appointments', '/caregiver/appointments'],
-      label: 'Appointments',
+      label: t('nav.appointments') || 'Appointments',
       icon: Calendar,
     },
     {

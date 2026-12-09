@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { StorageService } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
+import { useI18n, TranslationKey } from '../i18n';
 import { CareTeamService } from '../services/careTeamService';
 import { FamiliarPerson, FamiliarPlace, PatientProfile } from '../types';
 import {
@@ -24,33 +25,41 @@ interface FamilyPlacesProps {
   onNavigate: (page: string) => void;
 }
 
-const COMMON_RELATIONSHIPS = [
-  'Spouse',
-  'Son',
-  'Daughter',
-  'Grandson',
-  'Granddaughter',
-  'Brother',
-  'Sister',
-  'Caregiver',
-  'Doctor',
-  'Friend',
+const RELATIONSHIP_KEYS: Array<{ value: string; key: TranslationKey }> = [
+  { value: 'Spouse', key: 'familyPlaces.rel.spouse' },
+  { value: 'Son', key: 'familyPlaces.rel.son' },
+  { value: 'Daughter', key: 'familyPlaces.rel.daughter' },
+  { value: 'Grandson', key: 'familyPlaces.rel.grandson' },
+  { value: 'Granddaughter', key: 'familyPlaces.rel.granddaughter' },
+  { value: 'Brother', key: 'familyPlaces.rel.brother' },
+  { value: 'Sister', key: 'familyPlaces.rel.sister' },
+  { value: 'Caregiver', key: 'familyPlaces.rel.caregiver' },
+  { value: 'Doctor', key: 'familyPlaces.rel.doctor' },
+  { value: 'Friend', key: 'familyPlaces.rel.friend' },
 ];
 
-const COMMON_PLACE_TYPES = [
-  'Home / Living Room',
-  'Bedroom',
-  'Kitchen',
-  'Ancestral Home',
-  'Garden / Backyard',
-  'Local Park',
-  'Temple / Place of Worship',
-  'Doctor’s Clinic',
-  'Market / Grocery',
+const PLACE_TYPE_KEYS: TranslationKey[] = [
+  'familyPlaces.place.livingRoom',
+  'familyPlaces.place.bedroom',
+  'familyPlaces.place.kitchen',
+  'familyPlaces.place.ancestralHome',
+  'familyPlaces.place.garden',
+  'familyPlaces.place.park',
+  'familyPlaces.place.temple',
+  'familyPlaces.place.clinic',
+  'familyPlaces.place.market',
 ];
 
 export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
   const { user } = useAuth();
+  const { t, languageProfile } = useI18n();
+
+  const getRelationshipLabel = (rel: string): string => {
+    const found = RELATIONSHIP_KEYS.find(
+      (r) => r.value.toLowerCase() === (rel || '').trim().toLowerCase()
+    );
+    return found ? t(found.key) : rel;
+  };
 
   // Active Patient Resolution
   const [patient, setPatient] = useState<PatientProfile>(() =>
@@ -139,7 +148,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
 
     // Validate size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg('Image file size must be less than 5MB.');
+      setErrorMsg(t('familyPlaces.errFileSize'));
       return;
     }
 
@@ -154,7 +163,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
   const handleAddPersonSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!personName.trim()) {
-      setErrorMsg('Please provide the family member’s name.');
+      setErrorMsg(t('familyPlaces.errPersonName'));
       return;
     }
 
@@ -179,16 +188,16 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
     setPersonPhoto(null);
     setShowAddPersonModal(false);
 
-    setSuccessMsg(`Added ${newPerson.name} to familiar family members!`);
+    setSuccessMsg(`${t('familyPlaces.addedPerson')} ${newPerson.name}`);
     setTimeout(() => setSuccessMsg(null), 4000);
   };
 
   // Delete Person
   const handleDeletePerson = (id: string, name: string) => {
-    if (window.confirm(`Are you sure you want to remove ${name} from familiar people?`)) {
+    if (window.confirm(`${t('familyPlaces.confirmDeletePerson')} (${name})`)) {
       StorageService.deleteFamiliarPerson(id, patient?.id);
       setPeople((prev) => prev.filter((p) => p.id !== id));
-      setSuccessMsg(`Removed ${name}.`);
+      setSuccessMsg(`${t('familyPlaces.removed')} ${name}.`);
       setTimeout(() => setSuccessMsg(null), 3000);
     }
   };
@@ -197,14 +206,14 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
   const handleAddPlaceSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!placeName.trim()) {
-      setErrorMsg('Please provide the place name.');
+      setErrorMsg(t('familyPlaces.errPlaceName'));
       return;
     }
 
     const newPlace = StorageService.addFamiliarPlace(
       {
         name: placeName.trim(),
-        description: placeDescription.trim() || 'A familiar place for the patient',
+        description: placeDescription.trim() || t('familyPlaces.defaultPlaceDesc'),
         photoUrl: placePhoto || '',
       },
       patient?.id
@@ -216,16 +225,16 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
     setPlacePhoto(null);
     setShowAddPlaceModal(false);
 
-    setSuccessMsg(`Added ${newPlace.name} to familiar places!`);
+    setSuccessMsg(`${t('familyPlaces.addedPlace')} ${newPlace.name}`);
     setTimeout(() => setSuccessMsg(null), 4000);
   };
 
   // Delete Place
   const handleDeletePlace = (id: string, name: string) => {
-    if (window.confirm(`Are you sure you want to remove "${name}" from familiar places?`)) {
+    if (window.confirm(`${t('familyPlaces.confirmDeletePlace')} ("${name}")`)) {
       StorageService.deleteFamiliarPlace(id, patient?.id);
       setPlaces((prev) => prev.filter((p) => p.id !== id));
-      setSuccessMsg(`Removed "${name}".`);
+      setSuccessMsg(`${t('familyPlaces.removed')} "${name}".`);
       setTimeout(() => setSuccessMsg(null), 3000);
     }
   };
@@ -240,24 +249,29 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               onClick={() => onNavigate('dashboard')}
               className="px-3 py-1 bg-white hover:bg-[#E4DED4]/50 text-[#176B61] text-xs font-bold rounded-full border border-[#B7D4CC] flex items-center gap-1.5 transition cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Back to Dashboard
+              <ArrowLeft className="w-3.5 h-3.5" /> {t('familyPlaces.backToDashboard')}
             </button>
             <span className="bg-[#DDE9D9] text-[#176B61] text-xs uppercase font-extrabold tracking-wider px-3 py-1 rounded-full border border-[#BFCFC5]">
-              Family & Places Hub
+              {t('familyPlaces.hubBadge')}
             </span>
             <span className="bg-[#DDE9D9] text-[#176B61] text-xs font-bold px-3 py-1 rounded-full border border-[#BFCFC5] flex items-center gap-1">
-              Patient: {patient?.basicInfo?.name || 'Selected Patient'}
+              {t('familyPlaces.patientPrefix')} {patient?.basicInfo?.name || t('familyPlaces.selectedPatient')}
+            </span>
+            <span className="bg-white text-[#176B61] text-xs font-bold px-2.5 py-1 rounded-full border border-[#B7D4CC]">
+              {languageProfile.flag} {languageProfile.nativeName}
             </span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#26332F] flex items-center gap-3">
-            <Heart className="w-9 h-9 text-[#176B61]" /> Family & Familiar Places
+            <Heart className="w-9 h-9 text-[#176B61]" /> {t('familyPlaces.title')}
           </h1>
           <p className="text-sm text-[#66736D] mt-1.5 max-w-2xl">
-            Add pictures, names, and memory notes of loved ones and cherished places for{' '}
-            <strong>{patient?.basicInfo?.name || 'the patient'}</strong>. These directly power the{' '}
-            <strong>"Who Is This?"</strong> face-recall game, <strong>"Familiar Places"</strong>{' '}
-            game, and the <strong>AI Memory Assistant</strong>.
+            {t('familyPlaces.subtitlePart1')}{' '}
+            <strong>{patient?.basicInfo?.name || t('familyPlaces.selectedPatient')}</strong>
+            {t('familyPlaces.subtitlePart2')}{' '}
+            <strong>{t('familyPlaces.subtitleWhoIsThis')}</strong> {t('familyPlaces.subtitleFaceGame')}{' '}
+            <strong>{t('familyPlaces.subtitlePlacesGame')}</strong>{' '}
+            {t('familyPlaces.subtitleGameAnd')} <strong>{t('familyPlaces.subtitleAssistant')}</strong>.
           </p>
         </div>
 
@@ -270,7 +284,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
             }}
             className="px-4 py-2.5 bg-[#176B61] hover:bg-[#12564E] text-white font-extrabold text-sm rounded-xl transition flex items-center gap-2 shadow-sm cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-white" /> + Add Family Member
+            <Plus className="w-4 h-4 text-white" /> {t('familyPlaces.addFamilyBtn')}
           </button>
           <button
             onClick={() => {
@@ -279,7 +293,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
             }}
             className="px-4 py-2.5 bg-[#DCEEEF] hover:bg-[#cce5e7] text-[#176B61] font-extrabold text-sm rounded-xl transition flex items-center gap-2 border border-[#B7D4CC] shadow-xs cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-[#176B61]" /> + Add Familiar Place
+            <Plus className="w-4 h-4 text-[#176B61]" /> {t('familyPlaces.addPlaceBtn')}
           </button>
         </div>
       </div>
@@ -306,21 +320,20 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
           </div>
           <div>
             <h4 className="font-extrabold text-[#26332F] text-sm">
-              How do these memories help the patient?
+              {t('familyPlaces.calloutTitle')}
             </h4>
             <p className="text-xs text-[#66736D] mt-0.5">
-              Photos uploaded here appear as interactive memory cards in the patient's daily exercises,
-              helping preserve emotional connection and spatial familiarity.
+              {t('familyPlaces.calloutDesc')}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <span className="bg-white text-[#176B61] text-xs font-black px-3 py-1 rounded-full border border-[#B7D4CC]">
-            {people.length} Family Members
+            {people.length} {t('familyPlaces.countFamily')}
           </span>
           <span className="bg-white text-[#176B61] text-xs font-black px-3 py-1 rounded-full border border-[#B7D4CC]">
-            {places.length} Places
+            {places.length} {t('familyPlaces.countPlaces')}
           </span>
         </div>
       </div>
@@ -335,7 +348,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               : 'bg-white text-[#66736D] hover:bg-[#FAF9F4] border border-[#E4DED4]'
           }`}
         >
-          All Memories ({people.length + places.length})
+          {t('familyPlaces.tabAll')} ({people.length + places.length})
         </button>
         <button
           onClick={() => setActiveTab('family')}
@@ -345,7 +358,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               : 'bg-white text-[#66736D] hover:bg-[#FAF9F4] border border-[#E4DED4]'
           }`}
         >
-          <Users className="w-4 h-4" /> Family Members ({people.length})
+          <Users className="w-4 h-4" /> {t('familyPlaces.tabFamily')} ({people.length})
         </button>
         <button
           onClick={() => setActiveTab('places')}
@@ -355,7 +368,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               : 'bg-white text-[#66736D] hover:bg-[#FAF9F4] border border-[#E4DED4]'
           }`}
         >
-          <MapPin className="w-4 h-4" /> Familiar Places ({places.length})
+          <MapPin className="w-4 h-4" /> {t('familyPlaces.tabPlaces')} ({places.length})
         </button>
       </div>
 
@@ -365,10 +378,10 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
           <div className="flex items-center justify-between border-b border-[#E4DED4] pb-4 flex-wrap gap-2">
             <div>
               <span className="text-xs uppercase font-extrabold text-[#176B61] bg-[#DDE9D9] px-3 py-0.5 rounded-full border border-[#B7D4CC]">
-                Face & Identity Orientation
+                {t('familyPlaces.faceBadge')}
               </span>
               <h2 className="text-2xl font-extrabold text-[#26332F] mt-1 flex items-center gap-2">
-                <Users className="w-6 h-6 text-[#176B61]" /> Family Members & Loved Ones ({people.length})
+                <Users className="w-6 h-6 text-[#176B61]" /> {t('familyPlaces.sectionFamilyTitle')} ({people.length})
               </h2>
             </div>
 
@@ -379,7 +392,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               }}
               className="px-4 py-2 bg-[#176B61] hover:bg-[#12564E] text-white font-extrabold text-xs rounded-xl transition flex items-center gap-1.5 shadow-sm cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Family Member
+              <Plus className="w-3.5 h-3.5" /> {t('familyPlaces.addFamilyBtn')}
             </button>
           </div>
 
@@ -388,16 +401,15 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               <div className="w-12 h-12 rounded-full bg-white text-[#176B61] mx-auto flex items-center justify-center border border-[#E4DED4]">
                 <Users className="w-6 h-6 text-[#176B61]" />
               </div>
-              <h3 className="font-extrabold text-[#26332F] text-base">No family members added yet</h3>
+              <h3 className="font-extrabold text-[#26332F] text-base">{t('familyPlaces.emptyFamilyTitle')}</h3>
               <p className="text-xs text-[#66736D] max-w-md mx-auto">
-                Add family members, children, grandchildren, or close caregivers with photos so the
-                patient can practice recognizing them in the "Who Is This?" game.
+                {t('familyPlaces.emptyFamilyDesc')}
               </p>
               <button
                 onClick={() => setShowAddPersonModal(true)}
                 className="px-4 py-2 bg-[#176B61] hover:bg-[#12564E] text-white font-extrabold text-xs rounded-xl transition cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
               >
-                <Plus className="w-3.5 h-3.5" /> Add First Family Member
+                <Plus className="w-3.5 h-3.5" /> {t('familyPlaces.addFirstFamilyBtn')}
               </button>
             </div>
           ) : (
@@ -423,7 +435,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                     <div className="overflow-hidden">
                       <h4 className="font-black text-base text-[#26332F] truncate">{p.name}</h4>
                       <span className="inline-block bg-[#DDE9D9] text-[#176B61] text-[10px] uppercase font-black px-2 py-0.5 rounded-full border border-[#B7D4CC] mt-0.5">
-                        {p.relationship}
+                        {getRelationshipLabel(p.relationship)}
                       </span>
                     </div>
                   </div>
@@ -435,11 +447,11 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                   )}
 
                   <div className="flex items-center justify-between pt-2 border-t border-[#E4DED4] text-xs">
-                    <span className="text-[11px] text-[#66736D] font-semibold">Active in Games</span>
+                    <span className="text-[11px] text-[#66736D] font-semibold">{t('familyPlaces.activeInGames')}</span>
                     <button
                       onClick={() => handleDeletePerson(p.id, p.name)}
                       className="p-1.5 text-[#66736D] hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                      title={`Remove ${p.name}`}
+                      title={`${t('familyPlaces.removeTitle')} ${p.name}`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -457,10 +469,10 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
           <div className="flex items-center justify-between border-b border-[#E4DED4] pb-4 flex-wrap gap-2">
             <div>
               <span className="text-xs uppercase font-extrabold text-[#176B61] bg-[#DCEEEF] px-3 py-0.5 rounded-full border border-[#B7D4CC]">
-                Spatial & Environmental Orientation
+                {t('familyPlaces.spatialBadge')}
               </span>
               <h2 className="text-2xl font-extrabold text-[#26332F] mt-1 flex items-center gap-2">
-                <MapPin className="w-6 h-6 text-[#176B61]" /> Familiar Places & Landmarks ({places.length})
+                <MapPin className="w-6 h-6 text-[#176B61]" /> {t('familyPlaces.sectionPlacesTitle')} ({places.length})
               </h2>
             </div>
 
@@ -471,7 +483,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               }}
               className="px-4 py-2 bg-[#176B61] hover:bg-[#12564E] text-white font-extrabold text-xs rounded-xl transition flex items-center gap-1.5 shadow-sm cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Familiar Place
+              <Plus className="w-3.5 h-3.5" /> {t('familyPlaces.addPlaceBtn')}
             </button>
           </div>
 
@@ -480,16 +492,15 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               <div className="w-12 h-12 rounded-full bg-white text-[#176B61] mx-auto flex items-center justify-center border border-[#E4DED4]">
                 <MapPin className="w-6 h-6 text-[#176B61]" />
               </div>
-              <h3 className="font-extrabold text-[#26332F] text-base">No familiar places added yet</h3>
+              <h3 className="font-extrabold text-[#26332F] text-base">{t('familyPlaces.emptyPlacesTitle')}</h3>
               <p className="text-xs text-[#66736D] max-w-md mx-auto">
-                Add meaningful locations like the patient's home, temple, local park, or favorite room
-                to reinforce environmental recognition and recall.
+                {t('familyPlaces.emptyPlacesDesc')}
               </p>
               <button
                 onClick={() => setShowAddPlaceModal(true)}
                 className="px-4 py-2 bg-[#176B61] hover:bg-[#12564E] text-white font-extrabold text-xs rounded-xl transition cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
               >
-                <Plus className="w-3.5 h-3.5" /> Add First Familiar Place
+                <Plus className="w-3.5 h-3.5" /> {t('familyPlaces.addFirstPlaceBtn')}
               </button>
             </div>
           ) : (
@@ -509,7 +520,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                     ) : (
                       <div className="w-full h-32 rounded-xl bg-[#DCEEEF] text-[#176B61] flex flex-col items-center justify-center border border-[#B7D4CC] mb-3">
                         <MapPin className="w-8 h-8 mb-1 text-[#176B61]" />
-                        <span className="text-[11px] font-bold">No Photo Uploaded</span>
+                        <span className="text-[11px] font-bold">{t('familyPlaces.noPhotoUploaded')}</span>
                       </div>
                     )}
 
@@ -520,11 +531,11 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                   </div>
 
                   <div className="flex items-center justify-between pt-2 border-t border-[#E4DED4] text-xs">
-                    <span className="text-[11px] text-[#66736D] font-semibold">Active in Games</span>
+                    <span className="text-[11px] text-[#66736D] font-semibold">{t('familyPlaces.activeInGames')}</span>
                     <button
                       onClick={() => handleDeletePlace(pl.id, pl.name)}
                       className="p-1.5 text-[#66736D] hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                      title={`Remove ${pl.name}`}
+                      title={`${t('familyPlaces.removeTitle')} ${pl.name}`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -546,8 +557,8 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                   <Users className="w-5 h-5 text-[#176B61]" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-extrabold text-[#26332F]">Add New Family Member</h3>
-                  <p className="text-xs text-[#66736D]">Personalize "Who Is This?" memory exercises</p>
+                  <h3 className="text-xl font-extrabold text-[#26332F]">{t('familyPlaces.modalAddFamilyTitle')}</h3>
+                  <p className="text-xs text-[#66736D]">{t('familyPlaces.modalAddFamilySubtitle')}</p>
                 </div>
               </div>
               <button
@@ -562,7 +573,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               {/* Photo Upload & Preview */}
               <div>
                 <label className="block text-xs font-bold text-[#26332F] mb-1.5">
-                  Member Photo (Recommended for face-recognition game)
+                  {t('familyPlaces.memberPhotoLabel')}
                 </label>
                 <div className="flex items-center gap-4">
                   {personPhoto ? (
@@ -574,7 +585,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                   ) : (
                     <div className="w-16 h-16 rounded-2xl bg-[#FAF9F4] border-2 border-dashed border-[#DDD9D0] flex flex-col items-center justify-center text-[#66736D] shrink-0">
                       <User className="w-6 h-6 text-[#66736D]" />
-                      <span className="text-[9px] font-bold mt-0.5">No photo</span>
+                      <span className="text-[9px] font-bold mt-0.5">{t('familyPlaces.noPhoto')}</span>
                     </div>
                   )}
 
@@ -592,7 +603,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                       className="px-3.5 py-2 bg-[#FAF9F4] hover:bg-[#E4DED4]/60 border border-[#E4DED4] text-[#26332F] font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <Upload className="w-3.5 h-3.5 text-[#176B61]" />
-                      {personPhoto ? 'Change Photo' : 'Upload Face Photo'}
+                      {personPhoto ? t('familyPlaces.changePhoto') : t('familyPlaces.uploadFacePhoto')}
                     </button>
                     {personPhoto && (
                       <button
@@ -600,7 +611,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                         onClick={() => setPersonPhoto(null)}
                         className="text-[11px] text-rose-600 font-bold hover:underline block"
                       >
-                        Remove photo
+                        {t('familyPlaces.removePhoto')}
                       </button>
                     )}
                   </div>
@@ -610,12 +621,12 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               {/* Full Name */}
               <div>
                 <label className="block text-xs font-bold text-[#26332F] mb-1">
-                  Full Name <span className="text-rose-500">*</span>
+                  {t('familyPlaces.fullName')} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Rahul Sharma"
+                  placeholder={t('familyPlaces.fullNamePlaceholder')}
                   value={personName}
                   onChange={(e) => setPersonName(e.target.value)}
                   className="w-full px-4 py-2.5 bg-[#FAF9F4] border border-[#DDD9D0] rounded-xl text-xs font-semibold focus:border-[#176B61] outline-none"
@@ -625,21 +636,21 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               {/* Relationship */}
               <div>
                 <label className="block text-xs font-bold text-[#26332F] mb-1.5">
-                  Relationship to Patient <span className="text-rose-500">*</span>
+                  {t('familyPlaces.relationshipLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <div className="flex flex-wrap gap-1.5 mb-2">
-                  {COMMON_RELATIONSHIPS.map((rel) => (
+                  {RELATIONSHIP_KEYS.map((rel) => (
                     <button
-                      key={rel}
+                      key={rel.value}
                       type="button"
-                      onClick={() => setPersonRelationship(rel)}
+                      onClick={() => setPersonRelationship(rel.value)}
                       className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                        personRelationship === rel
+                        personRelationship === rel.value
                           ? 'bg-[#176B61] text-white shadow-xs'
                           : 'bg-[#FAF9F4] text-[#66736D] hover:bg-[#E4DED4]/60 border border-[#E4DED4]'
                       }`}
                     >
-                      {rel}
+                      {t(rel.key)}
                     </button>
                   ))}
                   <button
@@ -651,14 +662,14 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                         : 'bg-[#FAF9F4] text-[#66736D] hover:bg-[#E4DED4]/60 border border-[#E4DED4]'
                     }`}
                   >
-                    Other...
+                    {t('familyPlaces.otherRel')}
                   </button>
                 </div>
 
                 {personRelationship === 'Other' && (
                   <input
                     type="text"
-                    placeholder="Specify relationship (e.g. Nephew, Neighbor)"
+                    placeholder={t('familyPlaces.customRelPlaceholder')}
                     value={customRelationship}
                     onChange={(e) => setCustomRelationship(e.target.value)}
                     className="w-full px-4 py-2 bg-[#FAF9F4] border border-[#DDD9D0] rounded-xl text-xs font-semibold focus:border-[#176B61] outline-none"
@@ -669,17 +680,17 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               {/* Memory Clue / Notes */}
               <div>
                 <label className="block text-xs font-bold text-[#26332F] mb-1">
-                  Memory Hint / Care Notes (Optional)
+                  {t('familyPlaces.memoryHintLabel')}
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Calls every Sunday evening; loves playing chess"
+                  placeholder={t('familyPlaces.memoryHintPlaceholder')}
                   value={personNotes}
                   onChange={(e) => setPersonNotes(e.target.value)}
                   className="w-full px-4 py-2.5 bg-[#FAF9F4] border border-[#DDD9D0] rounded-xl text-xs font-semibold focus:border-[#176B61] outline-none"
                 />
                 <span className="text-[11px] text-[#66736D] mt-1 block">
-                  This clue will be used by the Memory Assistant to help prompt the patient gently.
+                  {t('familyPlaces.memoryHintNote')}
                 </span>
               </div>
 
@@ -690,13 +701,13 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                   onClick={() => setShowAddPersonModal(false)}
                   className="px-4 py-2 text-[#66736D] hover:bg-[#FAF9F4] font-bold text-xs rounded-xl transition cursor-pointer"
                 >
-                  Cancel
+                  {t('btn.cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2.5 bg-[#176B61] hover:bg-[#12564E] text-white font-extrabold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" /> Save Family Member
+                  <Plus className="w-4 h-4" /> {t('familyPlaces.saveFamilyBtn')}
                 </button>
               </div>
             </form>
@@ -714,8 +725,8 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                   <MapPin className="w-5 h-5 text-[#176B61]" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-extrabold text-[#26332F]">Add Familiar Place</h3>
-                  <p className="text-xs text-[#66736D]">Reinforce environmental and spatial orientation</p>
+                  <h3 className="text-xl font-extrabold text-[#26332F]">{t('familyPlaces.modalAddPlaceTitle')}</h3>
+                  <p className="text-xs text-[#66736D]">{t('familyPlaces.modalAddPlaceSubtitle')}</p>
                 </div>
               </div>
               <button
@@ -730,7 +741,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               {/* Photo Upload & Preview */}
               <div>
                 <label className="block text-xs font-bold text-[#26332F] mb-1.5">
-                  Place Photo (Displayed in the "Familiar Places" recognition game)
+                  {t('familyPlaces.placePhotoLabel')}
                 </label>
                 <div className="flex items-center gap-4">
                   {placePhoto ? (
@@ -742,7 +753,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                   ) : (
                     <div className="w-20 h-16 rounded-2xl bg-[#FAF9F4] border-2 border-dashed border-[#DDD9D0] flex flex-col items-center justify-center text-[#66736D] shrink-0">
                       <ImageIcon className="w-6 h-6 text-[#66736D]" />
-                      <span className="text-[9px] font-bold mt-0.5">No photo</span>
+                      <span className="text-[9px] font-bold mt-0.5">{t('familyPlaces.noPhoto')}</span>
                     </div>
                   )}
 
@@ -760,7 +771,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                       className="px-3.5 py-2 bg-[#FAF9F4] hover:bg-[#E4DED4]/60 border border-[#E4DED4] text-[#26332F] font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <Upload className="w-3.5 h-3.5 text-[#176B61]" />
-                      {placePhoto ? 'Change Photo' : 'Upload Location Photo'}
+                      {placePhoto ? t('familyPlaces.changePhoto') : t('familyPlaces.uploadLocationPhoto')}
                     </button>
                     {placePhoto && (
                       <button
@@ -768,7 +779,7 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                         onClick={() => setPlacePhoto(null)}
                         className="text-[11px] text-rose-600 font-bold hover:underline block"
                       >
-                        Remove photo
+                        {t('familyPlaces.removePhoto')}
                       </button>
                     )}
                   </div>
@@ -778,31 +789,34 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               {/* Place Suggestions */}
               <div>
                 <label className="block text-xs font-bold text-[#26332F] mb-1">
-                  Common Place Suggestions
+                  {t('familyPlaces.placeSuggestionsLabel')}
                 </label>
                 <div className="flex flex-wrap gap-1.5 mb-2">
-                  {COMMON_PLACE_TYPES.map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      type="button"
-                      onClick={() => setPlaceName(suggestion)}
-                      className="px-2.5 py-1 bg-[#FAF9F4] hover:bg-[#E4DED4]/60 text-[#26332F] border border-[#E4DED4] rounded-lg text-xs font-semibold cursor-pointer"
-                    >
-                      {suggestion}
-                    </button>
-                  ))}
+                  {PLACE_TYPE_KEYS.map((key) => {
+                    const suggestion = t(key);
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setPlaceName(suggestion)}
+                        className="px-2.5 py-1 bg-[#FAF9F4] hover:bg-[#E4DED4]/60 text-[#26332F] border border-[#E4DED4] rounded-lg text-xs font-semibold cursor-pointer"
+                      >
+                        {suggestion}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {/* Place Name */}
               <div>
                 <label className="block text-xs font-bold text-[#26332F] mb-1">
-                  Place Name <span className="text-rose-500">*</span>
+                  {t('familyPlaces.placeNameLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Living Room, Central Park, Ancestral Home"
+                  placeholder={t('familyPlaces.placeNamePlaceholder')}
                   value={placeName}
                   onChange={(e) => setPlaceName(e.target.value)}
                   className="w-full px-4 py-2.5 bg-[#FAF9F4] border border-[#DDD9D0] rounded-xl text-xs font-semibold focus:border-[#176B61] outline-none"
@@ -812,11 +826,11 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
               {/* Description & Significance */}
               <div>
                 <label className="block text-xs font-bold text-[#26332F] mb-1">
-                  Description / Memory Significance
+                  {t('familyPlaces.placeDescLabel')}
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="e.g. Where the family gathers for morning tea and reads the newspaper."
+                  placeholder={t('familyPlaces.placeDescPlaceholder')}
                   value={placeDescription}
                   onChange={(e) => setPlaceDescription(e.target.value)}
                   className="w-full px-4 py-2 bg-[#FAF9F4] border border-[#DDD9D0] rounded-xl text-xs font-semibold focus:border-[#176B61] outline-none"
@@ -830,13 +844,13 @@ export const FamilyPlaces: React.FC<FamilyPlacesProps> = ({ onNavigate }) => {
                   onClick={() => setShowAddPlaceModal(false)}
                   className="px-4 py-2 text-[#66736D] hover:bg-[#FAF9F4] font-bold text-xs rounded-xl transition cursor-pointer"
                 >
-                  Cancel
+                  {t('btn.cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2.5 bg-[#176B61] hover:bg-[#12564E] text-white font-extrabold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" /> Save Familiar Place
+                  <Plus className="w-4 h-4" /> {t('familyPlaces.savePlaceBtn')}
                 </button>
               </div>
             </form>

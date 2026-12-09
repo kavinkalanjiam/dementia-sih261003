@@ -562,11 +562,11 @@ export const ElderlyHome: React.FC<ElderlyHomeProps> = ({ onNavigate, onPlayGame
         <div className="bg-[#FAF9F4] border-2 border-[#176B61] rounded-3xl p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b border-[#E4DED4] pb-3">
             <span className="text-xs uppercase font-extrabold text-[#176B61] bg-[#DDE9D9] px-3 py-1 rounded-full flex items-center gap-1.5 border border-[#BFCFC5]">
-              <Stethoscope className="w-3.5 h-3.5 text-[#176B61]" /> Upcoming Doctor Visit
+              <Stethoscope className="w-3.5 h-3.5 text-[#176B61]" /> {t('appointments.title')}
             </span>
             <span className="text-xs text-[#26332F] font-bold bg-white px-2.5 py-0.5 rounded-full border border-[#E4DED4]">
               {upcomingAppointment.appointmentDate === new Date().toISOString().split('T')[0]
-                ? '⭐ Today'
+                ? `⭐ ${t('appointments.statusToday')}`
                 : `📅 ${upcomingAppointment.appointmentDate}`}
             </span>
           </div>
@@ -574,10 +574,10 @@ export const ElderlyHome: React.FC<ElderlyHomeProps> = ({ onNavigate, onPlayGame
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <h2 className="text-xl sm:text-2xl font-black text-[#26332F]">
-                {upcomingAppointment.doctor?.name || 'Dr. Medical Specialist'}
+                {upcomingAppointment.doctor?.name || t('appointments.defaultDoctorName')}
               </h2>
               <p className="text-sm font-bold text-[#176B61]">
-                {upcomingAppointment.doctor?.specialization || 'Cognitive & General Health'}
+                {upcomingAppointment.doctor?.specialization || t('appointments.defaultSpecialty')}
               </p>
               <div className="flex flex-wrap items-center gap-3 text-xs text-[#66736D] pt-1">
                 <span className="flex items-center gap-1 font-semibold">
@@ -585,10 +585,10 @@ export const ElderlyHome: React.FC<ElderlyHomeProps> = ({ onNavigate, onPlayGame
                 </span>
                 <span className="flex items-center gap-1 font-semibold">
                   <MapPin className="w-3.5 h-3.5 text-[#176B61]" />
-                  {upcomingAppointment.hospital || upcomingAppointment.doctor?.hospital || 'SIROI Health Network'}
+                  {upcomingAppointment.hospital || upcomingAppointment.doctor?.hospital || t('appointments.defaultHospital')}
                 </span>
                 <span className="font-bold px-2 py-0.5 rounded-md bg-white border border-[#E4DED4] text-[#26332F]">
-                  {upcomingAppointment.appointmentType === 'video' ? '📹 Video Call' : '🏥 In-Person'}
+                  {upcomingAppointment.appointmentType === 'video' ? `📹 ${t('appointments.videoCallMode')}` : `🏥 ${t('appointments.inPersonVisit')}`}
                 </span>
               </div>
             </div>
@@ -601,7 +601,7 @@ export const ElderlyHome: React.FC<ElderlyHomeProps> = ({ onNavigate, onPlayGame
                   rel="noopener noreferrer"
                   className="flex-1 sm:flex-none px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-2xl shadow-sm transition flex items-center justify-center gap-1.5"
                 >
-                  <Video className="w-4 h-4" /> Join Call
+                  <Video className="w-4 h-4" /> {t('appointments.joinVideoCall')}
                 </a>
               )}
               <button
@@ -609,7 +609,7 @@ export const ElderlyHome: React.FC<ElderlyHomeProps> = ({ onNavigate, onPlayGame
                 onClick={() => setShowApptDetailsModal(true)}
                 className="flex-1 sm:flex-none px-5 py-3 bg-[#176B61] hover:bg-[#12564E] text-white font-extrabold text-xs rounded-2xl shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5"
               >
-                Visit Details <ChevronRight className="w-4 h-4" />
+                {t('appointments.details')} <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -747,10 +747,10 @@ export const ElderlyHome: React.FC<ElderlyHomeProps> = ({ onNavigate, onPlayGame
                 </div>
                 <div>
                   <span className="text-xs uppercase font-extrabold tracking-wider bg-[#DDE9D9] text-[#176B61] px-2.5 py-0.5 rounded-full">
-                    Doctor Consultation
+                    {t('appointments.consultationsTag')}
                   </span>
                   <h3 className="text-xl sm:text-2xl font-black text-[#26332F] mt-1">
-                    {upcomingAppointment.doctor?.name || 'Dr. Specialist'}
+                    {upcomingAppointment.doctor?.name || t('appointments.defaultDoctorName')}
                   </h3>
                 </div>
               </div>
@@ -765,40 +765,40 @@ export const ElderlyHome: React.FC<ElderlyHomeProps> = ({ onNavigate, onPlayGame
             <div className="space-y-3 text-sm">
               <div className="bg-[#FAF9F4] p-4 rounded-2xl border border-[#E4DED4] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-[#66736D] font-bold">Specialist:</span>
+                  <span className="text-xs text-[#66736D] font-bold">{t('appointments.specialization')}</span>
                   <span className="text-xs font-black text-[#176B61]">
-                    {upcomingAppointment.doctor?.specialization || 'Cognitive Health'}
+                    {upcomingAppointment.doctor?.specialization || t('appointments.defaultSpecialty')}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-[#66736D] font-bold">Date:</span>
+                  <span className="text-xs text-[#66736D] font-bold">{t('appointments.dateColon')}</span>
                   <span className="text-xs font-black text-[#26332F]">
                     {upcomingAppointment.appointmentDate}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-[#66736D] font-bold">Time:</span>
+                  <span className="text-xs text-[#66736D] font-bold">{t('appointments.timeColon')}</span>
                   <span className="text-xs font-black text-[#26332F]">
                     {upcomingAppointment.appointmentTime}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-[#66736D] font-bold">Location / Hospital:</span>
+                  <span className="text-xs text-[#66736D] font-bold">{t('appointments.hospitalLocation')}</span>
                   <span className="text-xs font-black text-[#26332F]">
-                    {upcomingAppointment.hospital || upcomingAppointment.doctor?.hospital || 'SIROI Health Network'}
+                    {upcomingAppointment.hospital || upcomingAppointment.doctor?.hospital || t('appointments.defaultHospital')}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-[#66736D] font-bold">Consultation Mode:</span>
+                  <span className="text-xs text-[#66736D] font-bold">{t('appointments.consultationMode')}:</span>
                   <span className="text-xs font-black text-[#176B61]">
-                    {upcomingAppointment.appointmentType === 'video' ? '📹 Video Call' : '🏥 In-Person Visit'}
+                    {upcomingAppointment.appointmentType === 'video' ? `📹 ${t('appointments.videoCallMode')}` : `🏥 ${t('appointments.inPersonVisit')}`}
                   </span>
                 </div>
               </div>
 
               {upcomingAppointment.reason && (
                 <div className="bg-[#FAF9F4] p-3.5 rounded-2xl border border-[#E4DED4]">
-                  <span className="text-xs text-[#66736D] font-bold block mb-1">Reason:</span>
+                  <span className="text-xs text-[#66736D] font-bold block mb-1">{t('appointments.reasonLabel')}</span>
                   <p className="text-xs font-semibold text-[#26332F]">{upcomingAppointment.reason}</p>
                 </div>
               )}
@@ -810,13 +810,13 @@ export const ElderlyHome: React.FC<ElderlyHomeProps> = ({ onNavigate, onPlayGame
                   rel="noopener noreferrer"
                   className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-2"
                 >
-                  <Video className="w-4 h-4" /> Start Video Consultation Now
+                  <Video className="w-4 h-4" /> {t('appointments.joinVideoCall')}
                 </a>
               )}
 
               <div className="p-3 bg-[#DDE9D9]/40 border border-[#BFCFC5] rounded-2xl text-xs text-[#26332F] flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#176B61] shrink-0" />
-                <span>Your caregiver and family care team are tracking this appointment.</span>
+                <span>{t('appointments.remindersActiveDesc')}</span>
               </div>
             </div>
 
@@ -826,7 +826,7 @@ export const ElderlyHome: React.FC<ElderlyHomeProps> = ({ onNavigate, onPlayGame
                 onClick={() => setShowApptDetailsModal(false)}
                 className="w-full py-3 bg-[#176B61] hover:bg-[#12564E] text-white font-extrabold text-sm rounded-xl shadow-xs transition cursor-pointer"
               >
-                Close Details
+                {t('appointments.close')}
               </button>
             </div>
           </div>

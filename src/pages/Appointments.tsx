@@ -32,7 +32,7 @@ interface AppointmentsPageProps {
 
 export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }) => {
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, languageProfile } = useI18n();
 
   // Active patient and authorized patient list
   const [patient, setPatient] = useState<PatientProfile>(() => StorageService.getPatientProfile(undefined, user?.id));
@@ -63,7 +63,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
   const [appointmentDate, setAppointmentDate] = useState<string>('');
   const [appointmentTime, setAppointmentTime] = useState<string>('10:00 AM');
   const [appointmentType, setAppointmentType] = useState<AppointmentType>('in_person');
-  const [appointmentReason, setAppointmentReason] = useState<string>('Memory & Cognitive Evaluation');
+  const [appointmentReason, setAppointmentReason] = useState<string>(() => t('appointments.defaultReason'));
   const [appointmentNotes, setAppointmentNotes] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [formError, setFormError] = useState<string>('');
@@ -92,12 +92,27 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
 
   // Quick reason suggestions
   const REASON_PRESETS = [
-    'Memory & Cognitive Evaluation',
-    'Routine Neurological Follow-up',
-    'Medication Review & Adjustments',
-    'Geriatric Wellness Assessment',
-    'General Health Checkup',
+    t('appointments.reasonPreset1'),
+    t('appointments.reasonPreset2'),
+    t('appointments.reasonPreset3'),
+    t('appointments.reasonPreset4'),
+    t('appointments.reasonPreset5'),
   ];
+
+  const getStatusLabel = (status: AppointmentStatus | string) => {
+    switch (status) {
+      case 'scheduled':
+        return t('appointments.statusScheduled');
+      case 'rescheduled':
+        return t('appointments.statusRescheduled');
+      case 'completed':
+        return t('appointments.statusCompleted');
+      case 'cancelled':
+        return t('appointments.statusCancelled');
+      default:
+        return status;
+    }
+  };
 
   // Load doctors & appointments
   const loadData = async () => {
@@ -212,15 +227,15 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
     const targetDoctorId = selectedDoctorId || (doctors.length > 0 ? doctors[0].id : DEFAULT_DOCTORS[0].id);
 
     if (!appointmentDate) {
-      setFormError('Please choose a valid appointment date.');
+      setFormError(t('appointments.errDateRequired'));
       return;
     }
     if (appointmentDate < todayIso) {
-      setFormError('Appointment date cannot be in the past.');
+      setFormError(t('appointments.errDatePast'));
       return;
     }
     if (!appointmentTime) {
-      setFormError('Please select or specify an appointment time.');
+      setFormError(t('appointments.errTimeRequired'));
       return;
     }
 
@@ -253,7 +268,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
       const updated = await AppointmentService.getAppointments();
       setAppointments(updated);
     } catch (err: any) {
-      setFormError(err?.message || 'Failed to book appointment. Please try again.');
+      setFormError(err?.message || t('appointments.errBookingFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -265,7 +280,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
     if (!selectedAppointment) return;
 
     if (!rescheduleDate || rescheduleDate < todayIso) {
-      alert('Please choose a valid future date for rescheduling.');
+      alert(t('appointments.errRescheduleDate'));
       return;
     }
 
@@ -282,7 +297,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
       const updated = await AppointmentService.getAppointments(patient?.id);
       setAppointments(updated);
     } catch (err: any) {
-      alert('Error rescheduling appointment: ' + err?.message);
+      alert(`${t('appointments.errRescheduleFailed')} ${err?.message || ''}`);
     } finally {
       setSubmitting(false);
     }
@@ -301,7 +316,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
       const updated = await AppointmentService.getAppointments(patient?.id);
       setAppointments(updated);
     } catch (err: any) {
-      alert('Error cancelling appointment: ' + err?.message);
+      alert(`${t('appointments.errCancelFailed')} ${err?.message || ''}`);
     } finally {
       setSubmitting(false);
     }
@@ -314,7 +329,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
       const updated = await AppointmentService.getAppointments(patient?.id);
       setAppointments(updated);
     } catch (err: any) {
-      alert('Error marking as completed: ' + err?.message);
+      alert(`${t('appointments.errCompleteFailed')} ${err?.message || ''}`);
     }
   };
 
@@ -329,14 +344,14 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs uppercase font-extrabold tracking-wider bg-[#DDE9D9] text-[#176B61] px-2.5 py-0.5 rounded-md">
-                Prototype Decision Support
+                {t('appointments.badgeDecisionSupport')}
               </span>
               <span className="text-xs text-[#66736D] font-medium">
-                Internal Routine & Reminder Management
+                {t('appointments.badgeInternalManagement')}
               </span>
             </div>
             <p className="text-xs sm:text-sm text-[#26332F] mt-1">
-              <strong>SIROI Appointment Booking:</strong> Records doctor visits to coordinate family care and automatically generate routine reminder checkpoints for the patient. External hospital booking systems are not connected.
+              <strong>{t('appointments.bannerPrefix')}</strong> {t('appointments.bannerDesc')}
             </p>
           </div>
         </div>
@@ -348,11 +363,11 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
           <div className="flex items-center gap-2">
             <WifiOff className="w-4 h-4 text-[#176B61]" />
             <span>
-              <strong>Offline Mode:</strong> Appointments booked or updated locally will automatically sync with Supabase when your connection is restored.
+              <strong>{t('appointments.offlineMode')}</strong> {t('appointments.offlineDesc')}
             </span>
           </div>
           <span className="px-2 py-0.5 bg-white rounded-md text-[11px] uppercase tracking-wider font-bold text-[#176B61] border border-[#E4DED4]">
-            Local Cache Active
+            {t('appointments.localCacheActive')}
           </span>
         </div>
       )}
@@ -362,19 +377,23 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
         <div>
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             <span className="bg-[#DDE9D9] text-[#176B61] text-xs uppercase font-extrabold tracking-wider px-3 py-1 rounded-full border border-[#BFCFC5]">
-              Doctor Consultations
+              {t('appointments.consultationsTag')}
             </span>
 
             <span className="bg-[#DDE9D9] text-[#176B61] text-xs font-extrabold px-3 py-1 rounded-full border border-[#BFCFC5] flex items-center gap-1.5 shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-[#176B61] animate-ping"></span> Patient: {patient?.basicInfo?.name || 'Pushpa'}
+              <span className="w-2 h-2 rounded-full bg-[#176B61] animate-ping"></span> {t('appointments.patientLabel')} {patient?.basicInfo?.name || 'Pushpa'}
+            </span>
+
+            <span className="text-xs font-bold px-2.5 py-1 bg-white text-[#176B61] rounded-full border border-[#B7D4CC]">
+              {languageProfile.flag} {languageProfile.nativeName}
             </span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#26332F]">
-            Doctor Appointments
+            {t('appointments.title')}
           </h1>
           <p className="text-sm text-[#66736D] mt-1">
-            Schedule visits, track memory clinics, and automate reminder checkpoints for{' '}
+            {t('appointments.subtitlePrefix')}{' '}
             <strong>{patient?.basicInfo?.name}</strong>.
           </p>
         </div>
@@ -387,16 +406,17 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                 setSelectedDoctorId(doctors[0].id);
               }
               setAppointmentDate('');
+              setAppointmentReason(t('appointments.defaultReason'));
               setFormError('');
               setShowBookModal(true);
             }}
             className="px-5 py-2.5 bg-[#176B61] hover:bg-[#12564E] text-white font-extrabold text-sm rounded-xl transition flex items-center gap-2 shadow-sm cursor-pointer"
           >
-            <Plus className="w-4 h-4" /> Book Doctor Appointment
+            <Plus className="w-4 h-4" /> {t('appointments.bookBtn')}
           </button>
           <button
             onClick={loadData}
-            title="Refresh Appointments"
+            title={t('appointments.refreshTitle')}
             className="p-2.5 bg-white hover:bg-[#FAF9F4] text-[#26332F] font-bold rounded-xl border border-[#E4DED4] transition cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#176B61]' : ''}`} />
@@ -416,7 +436,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                 : 'text-[#66736D] hover:text-[#26332F]'
             }`}
           >
-            <span>Upcoming</span>
+            <span>{t('appointments.tabUpcoming')}</span>
             <span
               className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
                 activeTab === 'upcoming'
@@ -436,7 +456,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                 : 'text-[#66736D] hover:text-[#26332F]'
             }`}
           >
-            <span>Today</span>
+            <span>{t('appointments.tabToday')}</span>
             {todayCount > 0 && (
               <span
                 className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
@@ -458,7 +478,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                 : 'text-[#66736D] hover:text-[#26332F]'
             }`}
           >
-            <span>Completed</span>
+            <span>{t('appointments.tabCompleted')}</span>
             <span
               className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
                 activeTab === 'completed'
@@ -478,7 +498,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                 : 'text-[#66736D] hover:text-[#26332F]'
             }`}
           >
-            <span>Cancelled</span>
+            <span>{t('appointments.tabCancelled')}</span>
             <span
               className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
                 activeTab === 'cancelled'
@@ -498,7 +518,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                 : 'text-[#66736D] hover:text-[#26332F]'
             }`}
           >
-            <span>All ({appointments.length})</span>
+            <span>{t('appointments.tabAll')} ({appointments.length})</span>
           </button>
         </div>
 
@@ -507,7 +527,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
           <Search className="w-4 h-4 text-[#66736D] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search doctor, hospital..."
+            placeholder={t('appointments.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-[#FAF9F4] border border-[#E4DED4] rounded-2xl pl-10 pr-4 py-2 text-xs font-semibold text-[#26332F] outline-none focus:border-[#176B61]"
@@ -519,7 +539,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
       {loading ? (
         <div className="bg-[#FAF9F4] rounded-3xl p-12 text-center border border-[#E4DED4] flex flex-col items-center justify-center space-y-3">
           <RefreshCw className="w-8 h-8 text-[#176B61] animate-spin" />
-          <p className="text-sm font-semibold text-[#66736D]">Loading appointments and doctors...</p>
+          <p className="text-sm font-semibold text-[#66736D]">{t('appointments.loading')}</p>
         </div>
       ) : filteredAppointments.length === 0 ? (
         <div className="bg-[#FAF9F4] rounded-3xl p-12 text-center border border-[#E4DED4] space-y-4">
@@ -527,12 +547,12 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
             <CalendarDays className="w-7 h-7 text-[#176B61]" />
           </div>
           <h3 className="text-lg font-extrabold text-[#26332F]">
-            {searchQuery ? 'No matching appointments found' : 'No appointments in this view'}
+            {searchQuery ? t('appointments.emptySearchTitle') : t('appointments.emptyViewTitle')}
           </h3>
           <p className="text-xs sm:text-sm text-[#66736D] max-w-md mx-auto">
             {searchQuery
-              ? 'Try refining your search terms or selecting a different tab.'
-              : 'Schedule an upcoming consultation, memory clinic evaluation, or regular follow-up with a regional doctor.'}
+              ? t('appointments.emptySearchDesc')
+              : t('appointments.emptyViewDesc')}
           </p>
           <button
             onClick={() => {
@@ -541,12 +561,13 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                 setSelectedDoctorId(doctors[0].id);
               }
               setAppointmentDate('');
+              setAppointmentReason(t('appointments.defaultReason'));
               setFormError('');
               setShowBookModal(true);
             }}
             className="px-4 py-2 bg-[#176B61] hover:bg-[#12564E] text-white font-extrabold text-xs rounded-xl shadow-xs transition cursor-pointer"
           >
-            + Book First Appointment
+            {t('appointments.bookFirstBtn')}
           </button>
         </div>
       ) : (
@@ -580,11 +601,11 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                     >
                       {appt.appointmentType === 'video' ? (
                         <>
-                          <Video className="w-3 h-3" /> Teleconsultation
+                          <Video className="w-3 h-3" /> {t('appointments.teleconsultation')}
                         </>
                       ) : (
                         <>
-                          <Stethoscope className="w-3 h-3" /> In-Person Visit
+                          <Stethoscope className="w-3 h-3" /> {t('appointments.inPersonVisit')}
                         </>
                       )}
                     </span>
@@ -602,20 +623,20 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                           : 'bg-[#DDE9D9] text-[#176B61]'
                       }`}
                     >
-                      {isToday ? 'Today' : appt.status}
+                      {isToday ? t('appointments.statusToday') : getStatusLabel(appt.status)}
                     </span>
                   </div>
 
                   {/* Doctor Info */}
                   <h3 className="text-lg font-black text-[#26332F]">
-                    {appt.doctor?.name || 'Dr. Medical Specialist'}
+                    {appt.doctor?.name || t('appointments.defaultDoctorName')}
                   </h3>
                   <p className="text-xs font-bold text-[#176B61]">
-                    {appt.doctor?.specialization || 'General Medicine'}
+                    {appt.doctor?.specialization || t('appointments.defaultSpecialty')}
                   </p>
                   <p className="text-xs text-[#66736D] mt-0.5 flex items-center gap-1">
                     <MapPin className="w-3 h-3 shrink-0 text-[#66736D]" />
-                    <span className="truncate">{appt.hospital || appt.doctor?.hospital || 'SIROI Health Network'}</span>
+                    <span className="truncate">{appt.hospital || appt.doctor?.hospital || t('appointments.defaultHospital')}</span>
                   </p>
                 </div>
 
@@ -634,7 +655,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
 
                   {appt.reason && (
                     <div className="text-xs text-[#66736D] border-t border-[#E4DED4] pt-2">
-                      <span className="font-bold text-[#26332F]">Reason: </span>
+                      <span className="font-bold text-[#26332F]">{t('appointments.reasonLabel')} </span>
                       <span className="line-clamp-2">{appt.reason}</span>
                     </div>
                   )}
@@ -646,7 +667,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                       rel="noopener noreferrer"
                       className="mt-2 w-full py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition"
                     >
-                      <Video className="w-3.5 h-3.5" /> Join Video Call
+                      <Video className="w-3.5 h-3.5" /> {t('appointments.joinVideoCall')}
                     </a>
                   )}
                 </div>
@@ -660,7 +681,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                     }}
                     className="text-xs font-extrabold text-[#176B61] hover:text-[#12564E] transition flex items-center gap-1 cursor-pointer"
                   >
-                    Details <ChevronRight className="w-3.5 h-3.5" />
+                    {t('appointments.details')} <ChevronRight className="w-3.5 h-3.5" />
                   </button>
 
                   <div className="flex items-center gap-1.5">
@@ -676,11 +697,11 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                           }}
                           className="px-2.5 py-1 bg-white hover:bg-[#FAF9F4] text-[#26332F] text-xs font-bold rounded-lg border border-[#E4DED4] transition cursor-pointer"
                         >
-                          Reschedule
+                          {t('appointments.reschedule')}
                         </button>
                         <button
                           onClick={() => handleMarkCompleted(appt)}
-                          title="Mark Completed"
+                          title={t('appointments.markCompletedTitle')}
                           className="p-1 bg-[#DDE9D9] hover:bg-[#c5dbbf] text-[#176B61] rounded-lg transition cursor-pointer"
                         >
                           <CheckCircle2 className="w-4 h-4" />
@@ -691,7 +712,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                             setCancelReason('');
                             setShowCancelModal(true);
                           }}
-                          title="Cancel Appointment"
+                          title={t('appointments.cancelTitle')}
                           className="p-1 bg-[#EFD4D3] hover:bg-[#e4bebd] text-[#A56F72] rounded-lg transition cursor-pointer"
                         >
                           <XCircle className="w-4 h-4" />
@@ -700,12 +721,12 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                     )}
                     {isCancelled && (
                       <span className="text-[11px] text-[#A56F72] font-semibold italic">
-                        Cancelled (Record Kept)
+                        {t('appointments.cancelledKept')}
                       </span>
                     )}
                     {isCompleted && (
                       <span className="text-[11px] text-gray-500 font-semibold flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-green-600" /> Completed
+                        <CheckCircle2 className="w-3.5 h-3.5 text-green-600" /> {t('appointments.completedLabel')}
                       </span>
                     )}
                   </div>
@@ -719,14 +740,14 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
       {/* ── 6. BOOK APPOINTMENT MODAL ─────────────────────────── */}
       {showBookModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#FAF9F4] rounded-3xl p-6 sm:p-8 max-w-lg w-full border border-[#E4DED4] shadow-2xl space-y-5 my-8">
+          <div className="bg-[#FAF9F4] rounded-3xl p-6 sm:p-8 max-w-lg w-full border border-[#E4DED4] shadow-2xl space-y-5 max-h-[88vh] overflow-y-auto my-auto">
             <div className="flex items-center justify-between border-b border-[#E4DED4] pb-4">
               <div>
                 <span className="text-[10px] uppercase tracking-wider font-extrabold text-[#176B61] bg-[#DDE9D9] px-2.5 py-0.5 rounded-full">
-                  SIROI Care Coordinator
+                  {t('appointments.careCoordinator')}
                 </span>
                 <h2 className="text-xl sm:text-2xl font-black text-[#26332F] mt-1">
-                  Book Doctor Appointment
+                  {t('appointments.bookModalTitle')}
                 </h2>
               </div>
               <button
@@ -748,7 +769,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
               {/* Patient Selector */}
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-[#26332F] mb-1">
-                  Select Patient
+                  {t('appointments.selectPatient')}
                 </label>
                 <select
                   value={selectedPatientId}
@@ -757,7 +778,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                 >
                   {availablePatients.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.basicInfo.name} ({p.basicInfo.age} yrs)
+                      {p.basicInfo.name} ({p.basicInfo.age} {t('appointments.yrs')})
                     </option>
                   ))}
                 </select>
@@ -766,7 +787,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
               {/* Doctor Selector */}
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-[#26332F] mb-1">
-                  Select Doctor / Specialist
+                  {t('appointments.selectDoctor')}
                 </label>
                 <select
                   value={selectedDoctorId}
@@ -784,7 +805,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
               {/* Appointment Type */}
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-[#26332F] mb-1.5">
-                  Consultation Mode
+                  {t('appointments.consultationMode')}
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
@@ -796,7 +817,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                         : 'bg-white text-[#26332F] border-[#E4DED4] hover:bg-[#FAF9F4]'
                     }`}
                   >
-                    <Stethoscope className="w-4 h-4" /> In-Person Visit
+                    <Stethoscope className="w-4 h-4" /> {t('appointments.inPersonVisit')}
                   </button>
                   <button
                     type="button"
@@ -807,7 +828,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                         : 'bg-white text-[#26332F] border-[#E4DED4] hover:bg-[#FAF9F4]'
                     }`}
                   >
-                    <Video className="w-4 h-4" /> Video Call (Telehealth)
+                    <Video className="w-4 h-4" /> {t('appointments.videoCallMode')}
                   </button>
                 </div>
               </div>
@@ -816,7 +837,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-extrabold uppercase tracking-wider text-[#26332F] mb-1">
-                    Date
+                    {t('appointments.date')}
                   </label>
                   <input
                     type="date"
@@ -830,13 +851,13 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
 
                 <div>
                   <label className="block text-xs font-extrabold uppercase tracking-wider text-[#26332F] mb-1">
-                    Time
+                    {t('appointments.time')}
                   </label>
                   <input
                     type="text"
                     value={appointmentTime}
                     onChange={(e) => setAppointmentTime(e.target.value)}
-                    placeholder="e.g. 10:00 AM"
+                    placeholder={t('appointments.timePlaceholder')}
                     required
                     className="w-full bg-white border border-[#E4DED4] rounded-xl px-3.5 py-2 text-xs font-bold text-[#26332F] outline-none focus:border-[#176B61]"
                   />
@@ -845,7 +866,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
 
               {/* Quick Time Chips */}
               <div>
-                <span className="text-[11px] font-semibold text-[#66736D]">Suggested Slots:</span>
+                <span className="text-[11px] font-semibold text-[#66736D]">{t('appointments.suggestedSlots')}</span>
                 <div className="flex flex-wrap gap-1.5 mt-1">
                   {TIME_SLOTS.map((slot) => (
                     <button
@@ -867,13 +888,13 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
               {/* Reason */}
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-[#26332F] mb-1">
-                  Reason for Consultation
+                  {t('appointments.reasonConsultation')}
                 </label>
                 <input
                   type="text"
                   value={appointmentReason}
                   onChange={(e) => setAppointmentReason(e.target.value)}
-                  placeholder="e.g. Memory check, medication follow-up"
+                  placeholder={t('appointments.reasonPlaceholder')}
                   className="w-full bg-white border border-[#E4DED4] rounded-xl px-3.5 py-2 text-xs font-bold text-[#26332F] outline-none focus:border-[#176B61]"
                 />
                 <div className="flex flex-wrap gap-1 mt-1.5">
@@ -893,13 +914,13 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
               {/* Notes */}
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-[#26332F] mb-1">
-                  Caregiver Notes / Questions for Doctor (Optional)
+                  {t('appointments.caregiverNotes')}
                 </label>
                 <textarea
                   rows={2}
                   value={appointmentNotes}
                   onChange={(e) => setAppointmentNotes(e.target.value)}
-                  placeholder="Symptoms observed, questions about medications..."
+                  placeholder={t('appointments.notesPlaceholder')}
                   className="w-full bg-white border border-[#E4DED4] rounded-xl px-3.5 py-2 text-xs text-[#26332F] outline-none focus:border-[#176B61]"
                 />
               </div>
@@ -907,10 +928,10 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
               {/* Safety notice disclaimer */}
               <div className="p-3 bg-[#FAF9F4] border border-[#E4DED4] rounded-xl text-[11px] text-[#66736D] space-y-1">
                 <p>
-                  🔔 <strong>Automatic Reminders:</strong> Booking this appointment automatically creates 24-hour and 1-hour routine reminders on the patient's schedule.
+                  🔔 <strong>{t('appointments.autoRemindersTitle')}</strong> {t('appointments.autoRemindersDesc')}
                 </p>
                 <p>
-                  ⚠️ <em>Note: SIROI stores this schedule for patient care. Please verify directly with the clinic if required.</em>
+                  ⚠️ <em>{t('appointments.clinicVerifyNote')}</em>
                 </p>
               </div>
 
@@ -921,14 +942,14 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                   onClick={() => setShowBookModal(false)}
                   className="px-4 py-2 bg-white hover:bg-[#FAF9F4] text-[#26332F] text-xs font-bold rounded-xl border border-[#E4DED4] transition cursor-pointer"
                 >
-                  Cancel
+                  {t('btn.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="px-5 py-2 bg-[#176B61] hover:bg-[#12564E] text-white text-xs font-extrabold rounded-xl transition shadow-sm disabled:opacity-50 cursor-pointer"
                 >
-                  {submitting ? 'Confirming...' : 'Confirm Appointment'}
+                  {submitting ? t('appointments.confirming') : t('appointments.confirmAppointment')}
                 </button>
               </div>
             </form>
@@ -941,7 +962,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-[#FAF9F4] rounded-3xl p-6 sm:p-8 max-w-md w-full border border-[#E4DED4] shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[#E4DED4] pb-3">
-              <h2 className="text-xl font-black text-[#26332F]">Reschedule Appointment</h2>
+              <h2 className="text-xl font-black text-[#26332F]">{t('appointments.rescheduleTitle')}</h2>
               <button
                 onClick={() => setShowRescheduleModal(false)}
                 className="w-8 h-8 rounded-full bg-white text-[#66736D] border border-[#E4DED4] flex items-center justify-center font-bold text-sm cursor-pointer"
@@ -951,15 +972,16 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
             </div>
 
             <p className="text-xs text-[#66736D]">
-              Rescheduling appointment with{' '}
-              <strong>{selectedAppointment.doctor?.name || 'the doctor'}</strong> for{' '}
+              {t('appointments.reschedulingWith')}{' '}
+              <strong>{selectedAppointment.doctor?.name || t('appointments.defaultDoctorName')}</strong>{' '}
+              {t('appointments.forPatient')}{' '}
               <strong>{selectedAppointment.patientName || patient?.basicInfo?.name}</strong>.
             </p>
 
             <form onSubmit={handleReschedule} className="space-y-4">
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-[#26332F] mb-1">
-                  New Date
+                  {t('appointments.newDate')}
                 </label>
                 <input
                   type="date"
@@ -973,7 +995,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
 
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-[#26332F] mb-1">
-                  New Time
+                  {t('appointments.newTime')}
                 </label>
                 <input
                   type="text"
@@ -986,13 +1008,13 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
 
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-[#26332F] mb-1">
-                  Reason for Rescheduling (Optional)
+                  {t('appointments.rescheduleReason')}
                 </label>
                 <textarea
                   rows={2}
                   value={rescheduleNotes}
                   onChange={(e) => setRescheduleNotes(e.target.value)}
-                  placeholder="e.g. Conflict with family event..."
+                  placeholder={t('appointments.reschedulePlaceholder')}
                   className="w-full bg-white border border-[#E4DED4] rounded-xl px-3.5 py-2 text-xs text-[#26332F] outline-none focus:border-[#176B61]"
                 />
               </div>
@@ -1003,14 +1025,14 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                   onClick={() => setShowRescheduleModal(false)}
                   className="px-4 py-2 bg-white text-[#26332F] text-xs font-bold rounded-xl border border-[#E4DED4] cursor-pointer"
                 >
-                  Cancel
+                  {t('btn.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="px-5 py-2 bg-[#176B61] text-white text-xs font-extrabold rounded-xl shadow-xs disabled:opacity-50 cursor-pointer"
                 >
-                  {submitting ? 'Saving...' : 'Confirm Reschedule'}
+                  {submitting ? t('appointments.saving') : t('appointments.confirmReschedule')}
                 </button>
               </div>
             </form>
@@ -1023,7 +1045,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-[#FAF9F4] rounded-3xl p-6 sm:p-8 max-w-md w-full border border-[#E4DED4] shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[#E4DED4] pb-3">
-              <h2 className="text-xl font-black text-[#A56F72]">Cancel Appointment</h2>
+              <h2 className="text-xl font-black text-[#A56F72]">{t('appointments.cancelModalTitle')}</h2>
               <button
                 onClick={() => setShowCancelModal(false)}
                 className="w-8 h-8 rounded-full bg-white text-[#66736D] border border-[#E4DED4] flex items-center justify-center font-bold text-sm cursor-pointer"
@@ -1033,30 +1055,29 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
             </div>
 
             <p className="text-xs text-[#26332F]">
-              Are you sure you want to cancel the appointment with{' '}
-              <strong>{selectedAppointment.doctor?.name}</strong> on{' '}
+              {t('appointments.cancelConfirmPrefix')}{' '}
+              <strong>{selectedAppointment.doctor?.name}</strong> {t('appointments.cancelOnDate')}{' '}
               <strong>{selectedAppointment.appointmentDate}</strong>?
             </p>
 
             <div className="p-3 bg-[#EFD4D3]/40 border border-[#A56F72]/30 rounded-xl text-xs text-[#26332F] space-y-1">
               <p>
-                <strong>Audit Record Preserved:</strong> This appointment will remain marked as{' '}
-                <em>Cancelled</em> in your records and will not be permanently deleted.
+                <strong>{t('appointments.auditPreserved')}</strong> {t('appointments.auditPreservedDesc')}
               </p>
               <p className="text-[11px] text-[#66736D]">
-                Associated routine reminder alerts will also be cleaned up.
+                {t('appointments.remindersCleanupNote')}
               </p>
             </div>
 
             <div>
               <label className="block text-xs font-extrabold uppercase tracking-wider text-[#26332F] mb-1">
-                Reason for Cancellation (Optional)
+                {t('appointments.cancelReasonLabel')}
               </label>
               <input
                 type="text"
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
-                placeholder="e.g. Patient feeling unwell, rescheduled outside app..."
+                placeholder={t('appointments.cancelReasonPlaceholder')}
                 className="w-full bg-white border border-[#E4DED4] rounded-xl px-3.5 py-2 text-xs text-[#26332F] outline-none focus:border-[#176B61]"
               />
             </div>
@@ -1067,7 +1088,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                 onClick={() => setShowCancelModal(false)}
                 className="px-4 py-2 bg-white text-[#26332F] text-xs font-bold rounded-xl border border-[#E4DED4] cursor-pointer"
               >
-                Keep Appointment
+                {t('appointments.keepAppointment')}
               </button>
               <button
                 type="button"
@@ -1075,7 +1096,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                 disabled={submitting}
                 className="px-5 py-2 bg-[#A56F72] hover:bg-[#8e5c5f] text-white text-xs font-extrabold rounded-xl shadow-xs disabled:opacity-50 cursor-pointer"
               >
-                {submitting ? 'Cancelling...' : 'Confirm Cancellation'}
+                {submitting ? t('appointments.cancelling') : t('appointments.confirmCancellation')}
               </button>
             </div>
           </div>
@@ -1089,10 +1110,10 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
             <div className="flex items-center justify-between border-b border-[#E4DED4] pb-3">
               <div>
                 <span className="text-[10px] uppercase font-extrabold tracking-wider bg-[#DDE9D9] text-[#176B61] px-2.5 py-0.5 rounded-full">
-                  Appointment Details
+                  {t('appointments.detailsModalTag')}
                 </span>
                 <h2 className="text-xl font-black text-[#26332F] mt-1">
-                  {selectedAppointment.doctor?.name || 'Dr. Medical Specialist'}
+                  {selectedAppointment.doctor?.name || t('appointments.defaultDoctorName')}
                 </h2>
               </div>
               <button
@@ -1106,53 +1127,53 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3 bg-white p-3.5 rounded-2xl border border-[#E4DED4]">
                 <div>
-                  <span className="text-[#66736D] font-bold block">Specialization:</span>
+                  <span className="text-[#66736D] font-bold block">{t('appointments.specialization')}</span>
                   <span className="text-[#26332F] font-extrabold">
-                    {selectedAppointment.doctor?.specialization || 'General Health'}
+                    {selectedAppointment.doctor?.specialization || t('appointments.defaultSpecialty')}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[#66736D] font-bold block">Patient:</span>
+                  <span className="text-[#66736D] font-bold block">{t('appointments.patientLabel')}</span>
                   <span className="text-[#26332F] font-extrabold">
                     {selectedAppointment.patientName || patient?.basicInfo?.name}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[#66736D] font-bold block">Date:</span>
+                  <span className="text-[#66736D] font-bold block">{t('appointments.dateColon')}</span>
                   <span className="text-[#26332F] font-extrabold">
                     {selectedAppointment.appointmentDate}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[#66736D] font-bold block">Time:</span>
+                  <span className="text-[#66736D] font-bold block">{t('appointments.timeColon')}</span>
                   <span className="text-[#26332F] font-extrabold">
                     {selectedAppointment.appointmentTime}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[#66736D] font-bold block">Hospital / Location:</span>
+                  <span className="text-[#66736D] font-bold block">{t('appointments.hospitalLocation')}</span>
                   <span className="text-[#26332F] font-extrabold">
-                    {selectedAppointment.hospital || selectedAppointment.doctor?.hospital || 'SIROI Health Network'}
+                    {selectedAppointment.hospital || selectedAppointment.doctor?.hospital || t('appointments.defaultHospital')}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[#66736D] font-bold block">Status:</span>
+                  <span className="text-[#66736D] font-bold block">{t('appointments.statusColon')}</span>
                   <span className="text-[#176B61] font-black uppercase">
-                    {selectedAppointment.status}
+                    {getStatusLabel(selectedAppointment.status)}
                   </span>
                 </div>
               </div>
 
               {selectedAppointment.reason && (
                 <div className="bg-white p-3.5 rounded-2xl border border-[#E4DED4]">
-                  <span className="text-[#66736D] font-bold block mb-0.5">Reason for Visit:</span>
+                  <span className="text-[#66736D] font-bold block mb-0.5">{t('appointments.reasonForVisit')}</span>
                   <span className="text-[#26332F]">{selectedAppointment.reason}</span>
                 </div>
               )}
 
               {selectedAppointment.notes && (
                 <div className="bg-white p-3.5 rounded-2xl border border-[#E4DED4]">
-                  <span className="text-[#66736D] font-bold block mb-0.5">Caregiver Notes:</span>
+                  <span className="text-[#66736D] font-bold block mb-0.5">{t('appointments.caregiverNotesLabel')}</span>
                   <span className="text-[#26332F] whitespace-pre-line">
                     {selectedAppointment.notes}
                   </span>
@@ -1162,7 +1183,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
               {selectedAppointment.meetingLink && (
                 <div className="bg-blue-50 p-3.5 rounded-2xl border border-blue-200 flex items-center justify-between">
                   <div>
-                    <span className="text-blue-900 font-bold block">Teleconsultation Video Link</span>
+                    <span className="text-blue-900 font-bold block">{t('appointments.telehealthLink')}</span>
                     <span className="text-blue-700 text-[11px] truncate max-w-xs block">
                       {selectedAppointment.meetingLink}
                     </span>
@@ -1173,14 +1194,14 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                     rel="noopener noreferrer"
                     className="px-3 py-1.5 bg-blue-600 text-white font-bold rounded-xl text-xs flex items-center gap-1"
                   >
-                    Join <ExternalLink className="w-3 h-3" />
+                    {t('appointments.join')} <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
               )}
 
               <div className="p-3 bg-[#FAF9F4] rounded-2xl border border-[#E4DED4] text-[11px] text-[#66736D]">
                 <p>
-                  <strong>Reminders Active:</strong> 24 hours prior reminder and 1 hour prior reminder are scheduled on the patient's routine board.
+                  <strong>{t('appointments.remindersActive')}</strong> {t('appointments.remindersActiveDesc')}
                 </p>
               </div>
             </div>
@@ -1190,7 +1211,7 @@ export const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ onNavigate }
                 onClick={() => setShowDetailsModal(false)}
                 className="px-5 py-2 bg-[#176B61] text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
               >
-                Close
+                {t('appointments.close')}
               </button>
             </div>
           </div>
